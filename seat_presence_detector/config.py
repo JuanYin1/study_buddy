@@ -35,11 +35,12 @@ GPIO_PIN = 17
 GPIO_ACTIVE_LOW = True
 
 # ---------------- Temporal smoothing (debounce) ----------------
-# The seat must be CONTINUOUSLY empty for longer than this before we report the
-# user as having left. This is the grace period: a brief shift in your chair or
-# a quick stretch will not trigger "left seat". Matches the 5-second spec used
-# by study_zone_detector so both detectors behave identically.
-AWAY_SECONDS = 5.0
+# The seat must be CONTINUOUSLY empty for longer than this before the detector
+# reports the user as gone. Keep this SHORT -- it only debounces sensor noise
+# (a brief shift in your chair). The meaningful "are you coming back?" wait is
+# the 2-minute countdown in the behavior FSM (COUNTDOWN_SECONDS below), NOT here.
+# Two long timers stacked would be confusing.
+AWAY_SECONDS = 2.0
 
 # How long the seat must be CONTINUOUSLY occupied before we report the user as
 # back. A small value debounces a flickering sensor when you first sit down.
@@ -61,6 +62,39 @@ TOPIC_SECONDS_AWAY = 'study_zone/seconds_away'  # std_msgs/Float32 seconds since
 # node only publishes presence. Set True only to test the seat sensor end-to-end
 # by itself without your teammate's node running.
 ENABLE_LOCAL_ACTIONS = False
+
+# ============================================================================
+#  Behavior FSM (study_buddy_fsm.py) -- the countdown / sleep / wake behavior.
+#  These are separate from the detector above; the FSM is its own node that
+#  SUBSCRIBES to the topics the detector publishes.
+# ============================================================================
+
+# ---------------- Countdown ("study session end counting") ----------------
+# When the user leaves the seat, the robot starts a visible countdown. If they
+# come back before it hits 0, nothing bad happens. If it reaches 0, the robot
+# goes to sleep. This is your "2 minutes" -- change it freely.
+COUNTDOWN_SECONDS = 120.0      # 2:00; set 60.0 for a 1-minute window
+COUNTDOWN_SHOW_EVERY = 1.0     # update the displayed timer at most once per second
+
+# ---------------- Sad recovery ----------------
+# After the robot is woken from sleep and the user is back, it returns to
+# studying but SAD. It stays sad for this long, then recovers to normal/happy.
+SAD_RECOVER_SECONDS = 60.0
+
+# ---------------- FSM loop ----------------
+FSM_TICK = 0.2                 # how often the FSM re-evaluates (seconds)
+
+# ---------------- Wake trigger ----------------
+# The robot can be woken either by sitting back down (seat occupied) OR by a
+# message on this topic (your voice/sound module, or a manual test, publishes
+# std_msgs/Empty here). Either trigger works.
+TOPIC_WAKE = 'study_buddy/wake'  # std_msgs/Empty -- any message = "wake up" event
+
+# ---------------- Robot movement service ----------------
+# When True, the FSM calls the lab2 GoPupper service ('pup_command') to actually
+# move the robot (sit, lie_down, ...). Leave False to develop the FSM on a laptop
+# with no robot -- movements are just logged instead.
+USE_PUPPER_SERVICE = False
 
 # ---------------- Debug ----------------
 # Logs the raw sensor reading and current state every tick. Turn off for the

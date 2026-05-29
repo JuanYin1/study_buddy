@@ -21,6 +21,7 @@ setup(
     entry_points={
         'console_scripts': [
             'seat_detector = seat_presence_detector.seat_presence:main',
+            'study_buddy = seat_presence_detector.study_buddy_fsm:main',
         ],
     },
 )
